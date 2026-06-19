@@ -1,0 +1,6 @@
+{
+  "name": "Student Support AI System",
+  "description": "A comprehensive university student support platform featuring AI academic assistance, course management, assignments, announcements, FAQs, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
