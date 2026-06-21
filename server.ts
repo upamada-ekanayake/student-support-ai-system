@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
-import { db } from './src/db/index.ts';
+import { db, testConnection } from './src/db/index.ts';
 import {
   students,
   courses,
@@ -30,11 +30,27 @@ import { seedDatabase } from './src/db/seed.ts';
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Increase JSON payload limits to easily accept base64 PDF/txt document uploads
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '20mb', extended: true }));
+
+// Health Check Endpoint
+app.get('/health', async (req, res) => {
+  const isConnected = await testConnection();
+  if (isConnected) {
+    res.json({
+      status: 'ok',
+      database: 'connected'
+    });
+  } else {
+    res.json({
+      status: 'degraded',
+      database: 'disconnected'
+    });
+  }
+});
 
 // Initialize Google Gemini SDK
 const geminiApiKey = process.env.GEMINI_API_KEY;
@@ -1040,6 +1056,28 @@ app.post('/api/admin/purge-chats', requireAuth, async (req: AuthenticatedRequest
 // ============================================================================
 
 const startServer = async () => {
+  // Test connection first with retries
+  let isDbConnected = false;
+  const maxRetries = 5;
+  const retryIntervalMs = 2000;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    console.log(`Testing database connection (Attempt ${attempt}/${maxRetries})...`);
+    isDbConnected = await testConnection();
+    if (isDbConnected) {
+      console.log('Database connection verified successfully.');
+      break;
+    }
+    if (attempt < maxRetries) {
+      console.log(`Database connection failed. Retrying in ${retryIntervalMs / 1000}s...`);
+      await new Promise((resolve) => setTimeout(resolve, retryIntervalMs));
+    }
+  }
+
+  if (!isDbConnected) {
+    console.warn('WARNING: Database connection could not be established. Server will start in DEGRADED mode.');
+  }
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1056,11 +1094,21 @@ const startServer = async () => {
     console.log('Serving production static dist files.');
   }
 
-  // Run database checks and automatic seeding of university datasets
-  await seedDatabase();
-
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, '0.0.0.0', async () => {
     console.log(`Express application running on port http://0.0.0.0:${PORT}`);
+
+    // Trigger seeding asynchronously if DB is connected, ensuring seeding errors do not crash startup
+    if (isDbConnected) {
+      try {
+        console.log('Starting conditional database seeding check...');
+        await seedDatabase();
+        console.log('Database seeding flow finished successfully.');
+      } catch (seedErr) {
+        console.error('ERROR: Database seeding failed, but server remains active:', seedErr);
+      }
+    } else {
+      console.log('Skipping database seeding because database is offline.');
+    }
   });
 };
 

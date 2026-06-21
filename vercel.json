@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://student-support-ai-system.onrender.com/api/:path*"
+    }
+  ]
+}

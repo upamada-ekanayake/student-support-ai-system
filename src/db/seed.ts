@@ -33,6 +33,13 @@ export async function seedDatabase() {
   console.log('Verifying PostgreSQL data counts for initialization...');
 
   try {
+    // Check if database has already been seeded to prevent wiping out data on server restarts
+    const existingStudents = await db.select().from(students).limit(1);
+    if (existingStudents.length > 0) {
+      console.log('Database already initialized with data. Skipping automatic seeding.');
+      return;
+    }
+
     // We will enforce re-seeding if requested or if tables are unpopulated
     console.log('Initiating automatic database seeds for 12-month historical academic success portal simulation...');
 
