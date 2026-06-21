@@ -7,6 +7,9 @@ Sri Lanka
 [![GitHub Profile](https://img.shields.io/badge/GitHub-Profile-181717?logo=github&style=flat-square)](https://github.com/UpamadaE)  
 [![LinkedIn Profile](https://img.shields.io/badge/LinkedIn-Profile-0A66C2?logo=linkedin&style=flat-square)](https://www.linkedin.com/in/upamada-ekanayake/)  
 
+🚀 **Live Frontend Demo (Vercel):** [https://student-support-ai-system.vercel.app](https://student-support-ai-system.vercel.app)  
+⚙️ **Backend Service (Render):** [https://student-support-ai-system.onrender.com](https://student-support-ai-system.onrender.com)
+
 ---
 
 ## Overview
